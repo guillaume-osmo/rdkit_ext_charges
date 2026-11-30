@@ -12,8 +12,8 @@ OUT = W + "/paper/"
 C = {"eeem": "#2a78d6", "eem": "#eb6834", "epeop": "#1baf7a", "gasteiger": "#eda100"}
 LAB = {"eeem": "eEEM (this work)", "eem": "EEM (g-xTB refit)", "epeop": "ePEOP", "gasteiger": "Gasteiger (RDKit)"}
 M = ["gasteiger", "epeop", "eem", "eeem"]
-SETS = {"ccd_indep": "CCD neutrals\n(independent, 14,873)", "rare_valid": "Rare-atom neutrals\n(held out, 5,507)",
-        "ion_valid": "Ions\n(held out, 837)"}
+SETS = {"ccd_indep": "CCD neutrals\n(independent, 14,783)", "rare_valid": "Rare-atom neutrals\n(held out, 5,507)",
+        "ion_valid": "Ions\n(held out, 887)"}
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": "#888", "xtick.color": "#444", "ytick.color": "#444",
                      "axes.labelcolor": "#222", "legend.frameon": False, "pdf.fonttype": 42})
@@ -109,3 +109,51 @@ ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.2), fontsize=7.5, h
 fig.tight_layout()
 fig.savefig(OUT + "fig_corr.pdf")
 print("figures written")
+
+# Fig 5: learning curve - charged-site error vs number of training ions of that class
+import json
+lc = pd.DataFrame(json.load(open(W + "/learning_curve.json")))
+g = lc.groupby(["cls", "n_train_ions"]).valid_site.mean().reset_index()
+fig, ax = plt.subplots(figsize=(5.6, 3.2))
+new = {"dithiocarboxylate": "#2a78d6", "thiocarboxylate": "#eb6834", "thiolate": "#1baf7a"}
+old = {"pyridinium": "#888888", "carboxylate": "#bbbbbb"}
+for c, col in {**new, **old}.items():
+    d = g[g.cls == c].sort_values("n_train_ions")
+    x = d.n_train_ions.replace(0, 4)  # 0 ions drawn at the left edge of the log axis
+    ax.plot(x, d.valid_site, "-o", color=col, lw=2 if c in new else 1.3, ms=5, mec="white", mew=0.8,
+            label=c + ("" if c in new else " (already covered)"))
+    ax.text(x.iloc[-1] * 1.08, d.valid_site.iloc[-1], c, fontsize=7, va="center", color=INK)
+ax.set_xscale("log"); ax.set_yscale("log")
+ax.set_xticks([4, 10, 25, 50, 100, 250], ["0", "10", "25", "50", "100", "250"])
+ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+ax.set_yticks([0.02, 0.05, 0.1, 0.2, 0.5], ["0.02", "0.05", "0.1", "0.2", "0.5"])
+ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+ax.set_xlim(3.5, 700)
+ax.set_xlabel("training ions of the class")
+ax.set_ylabel("held-out error on the charged atoms (e)")
+ax.grid(color="#eee", lw=0.5); ax.set_axisbelow(True)
+fig.tight_layout()
+fig.savefig(OUT + "fig_learning.pdf")
+
+# Fig 6: two references on the same 948 molecules
+S = json.load(open(W + "/am1_axis_summary.json"))
+names = ["gasteiger", "epeop", "epeop_bcc", "eem", "eeem"]
+lab2 = ["Gasteiger", "ePEOP", "ePEOP-BCC", "EEM", "eEEM"]
+fig, ax = plt.subplots(figsize=(5.8, 3.0))
+w = 0.38
+va = [S["am1bcc"][n]["mae"] for n in names]
+vg = [S["gxtb"][n]["mae"] for n in names]
+x = np.arange(len(names))
+ax.bar(x - w / 2, va, w * 0.94, color="#eb6834", label="error against AM1-BCC")
+ax.bar(x + w / 2, vg, w * 0.94, color="#2a78d6", label="error against g-xTB")
+for xx, y in list(zip(x - w / 2, va)) + list(zip(x + w / 2, vg)):
+    ax.text(xx, y + 0.003, f"{y:.3f}", ha="center", fontsize=7, color=INK)
+ax.axhline(S["gxtb"]["am1bcc"]["mae"], color="#666", lw=0.8, ls="--", zorder=0, label="AM1-BCC vs g-xTB (0.119)")
+ax.set_xticks(x, lab2)
+ax.set_ylabel("mean abs. error (e)")
+ax.set_ylim(0, 0.175)
+ax.grid(axis="y", color="#eee", lw=0.5); ax.set_axisbelow(True)
+ax.legend(fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.16), columnspacing=1.0)
+fig.tight_layout()
+fig.savefig(OUT + "fig_refs.pdf")
+print("extra figures written")

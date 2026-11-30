@@ -15,7 +15,7 @@ mols = neutral + ions + ccd
 S = lambda s: [i for i, m in enumerate(mols) if m["split"] == s]
 model = eeem.Model(mols, S("train") + S("ion_train"), **P["kw"]); x = np.array(P["x"])
 rec = {}
-for l in open(f"{W}/ions_gxtb_rdkit2026092.jsonl"):
+for l in open(f"{W}/ions_gxtb_all_rdkit2026092.jsonl"):
     r = json.loads(l); rec[r["name"]] = r
 import collections
 diff = collections.Counter()

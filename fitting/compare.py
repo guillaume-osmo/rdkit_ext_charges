@@ -55,7 +55,7 @@ if __name__ == "__main__":
     x_eem[: 2 * model.K] = model.x0(full)[: 2 * model.K]
 
     ion_smiles = {}
-    for line in open(f"{W}/ions_gxtb_rdkit2026092.jsonl"):
+    for line in open(f"{W}/ions_gxtb_all_rdkit2026092.jsonl"):
         r = json.loads(line)
         if r.get("ok"):
             ion_smiles[r["name"]] = (r["smiles"], r["coords"])

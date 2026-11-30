@@ -60,3 +60,12 @@ def test_epeop_covers_new_atoms(smiles):
     q = epeop_charges(mol)
     assert np.isfinite(q).all()
     assert abs(q.sum()) < 1e-6
+
+
+@pytest.mark.parametrize("smiles", ["CCO", "OP(=O)(O)OC", "C[Si](C)(C)O", "CC(=O)Nc1ccccc1"])
+def test_epeop_bcc_runs(smiles):
+    from rdkit_ext_charges import epeop_bcc_charges
+    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    q = epeop_bcc_charges(mol)
+    assert np.isfinite(q).all()
+    assert abs(q.sum()) < 1e-6

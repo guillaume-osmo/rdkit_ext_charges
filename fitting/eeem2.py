@@ -33,7 +33,7 @@ def ion_keys(r, mode):
 
 def load_ions(mode):
     mols = []
-    for line in open(f"{W}/ions_gxtb_rdkit2026092.jsonl"):
+    for line in open(f"{W}/ions_gxtb_all_rdkit2026092.jsonl"):
         r = json.loads(line)
         if not r.get("ok"):
             continue

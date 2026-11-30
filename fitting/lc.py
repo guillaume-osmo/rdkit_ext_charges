@@ -57,9 +57,9 @@ def run(job):
 
 
 if __name__ == "__main__":
-    jobs = [(c, f, s) for c in ("pyridinium", "thiolate", "carboxylate") for f in (0.0, 0.25, 0.5, 1.0)
-            for s in ((1, 2) if 0 < f < 1 else (1,))]
-    with ProcessPoolExecutor(6) as ex:
+    jobs = [(c, f, sd) for c in ("dithiocarboxylate", "thiocarboxylate", "thiolate", "pyridinium", "carboxylate")
+            for f in (0.0, 0.1, 0.25, 0.5, 1.0) for sd in ((1, 2) if 0 < f < 1 else (1,))]
+    with ProcessPoolExecutor(5) as ex:
         res = list(ex.map(run, jobs))
     json.dump(res, open(f"{W}/learning_curve.json", "w"), indent=1)
     for r in res:
