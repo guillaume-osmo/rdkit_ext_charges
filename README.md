@@ -93,3 +93,5 @@ Details, per-element results and limits are in [paper/eeem_epeop.pdf](paper/eeem
 - RDKit: Open-source cheminformatics, https://www.rdkit.org.
 - G. Godin, EEM atomic partial charges in the RDKit (`rdMolDescriptors.CalcEEMcharges`).
 - A. Jakalian, D. B. Jack and C. I. Bayly, *J. Comput. Chem.* **23**, 1623 (2002).
+- G. Godin, mlxmolkit: molecular modelling on Apple silicon with MLX, https://github.com/guillaume-osmo/mlxmolkit
+  (source of the AM1-BCC and PM6 reference charges).
