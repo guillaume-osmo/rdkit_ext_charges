@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "ePEOP and eEEM: extended Gasteiger and EEM partial charges for RDKit molecules"
 readme = "README.md"
 requires-python = ">=3.9"
+license = { text = "MIT" }
 authors = [{ name = "Guillaume Godin" }]
 dependencies = ["numpy", "rdkit"]
 
