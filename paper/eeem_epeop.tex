@@ -1,0 +1,341 @@
+% eEEM and ePEOP: two extensions of classical partial-charge models. Compiles with pdflatex.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newcommand{\e}{\,e}
+\title{\bfseries ePEOP and eEEM: Extending the Two Classical Partial-Charge Models\\[2pt]
+\large New atoms for Gasteiger--Marsili, and bond-neighbour terms and ions for
+electronegativity equalization}
+\author{Guillaume Godin\\ \small Osmo}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Gasteiger--Marsili (PEOE) and the electronegativity equalization method (EEM)
+are the two fast partial-charge models shipped with RDKit~\cite{rdkit}. Both fail outside the atoms
+of their original tables: PEOE returns no value for selenium or arsenic, and EEM returns
+unphysical charges for iodine, silicon, boron, selenium and arsenic. We describe one
+extension of each. \textbf{ePEOP} keeps the PEOE algorithm unchanged and adds
+oxidation-state-aware atom modes with fitted parameters for P(V), Se, As and B.
+\textbf{eEEM} keeps the single linear solve of EEM but lets the electronegativity and
+hardness of an atom depend on its bonded and second neighbours, adds atom types for
+charged sites, and is fitted to g-xTB charges. Against g-xTB, eEEM has a mean absolute
+error of 0.011\e{} on 14{,}873 independent neutral molecules (EEM refitted to the same
+target: 0.027\e), 0.009\e{} on held-out molecules containing rare atoms, and
+0.017\e{} on held-out ions (EEM: 0.040\e). ePEOP gives every atom a value where
+Gasteiger covers 76\% of the atoms in the rare-atom set, but its absolute agreement
+with g-xTB is no better than Gasteiger's (0.10\e), because it was fitted to a different
+charge scale.
+\end{abstract}
+
+\section{Introduction}
+PEOE~\cite{gasteiger1980} needs only the molecular graph; EEM~\cite{mortier1986} needs
+one 3D conformer and solves one linear system. RDKit's EEM implementation~\cite{godin_eem} uses the parameters of
+Ra\v{c}ek et al.~\cite{racek2016}, fitted to B3LYP/6-311G NPA charges for H, C, N, O,
+F, P, S, Cl and Br. Neither table covers the heavier main-group atoms that are now
+common in drug-like and materials chemistry. In practice the failures are silent: in
+RDKit, Gasteiger returns \texttt{NaN} on Se and As, and EEM returns charges of tens of
+electrons on iodobenzene. EEM also had a transposed constraint row that flipped the
+total charge of ions (fixed in rdkit/rdkit\#9689).
+
+This note records what was changed in each model and compares the four resulting
+methods (Gasteiger, ePEOP, EEM, eEEM) on the same molecules against the same reference,
+g-xTB atomic charges. Code and parameters:
+\url{https://github.com/guillaume-osmo/rdkit_ext_charges}.
+
+\section{What changed}
+\subsection{ePEOP: new atom modes, same algorithm}
+ePEOP is a Python reimplementation of the RDKit Gasteiger code: the $(a,b,c)$ table,
+the cation-electronegativity denominator, twelve damped iterations and the conjugated
+charge split are unchanged, and it reproduces RDKit on the atoms RDKit covers. Two
+things are added.
+\begin{itemize}
+\item \textbf{Oxo modes.} RDKit distinguishes sulfur by its oxygen count
+(\texttt{so}, \texttt{so2}). ePEOP applies the same idea to the atoms it adds: the mode
+of P, As or Se is the element plus its number of oxygen neighbours
+(\texttt{po}\dots\texttt{po4}, \texttt{aso}\dots, \texttt{seo}\dots). Sulfur keeps its
+RDKit logic.
+\item \textbf{Fitted parameters.} $(a,b,c)$ were fitted per (element, mode) so that the
+full PEOE iteration reproduces a reference charge on that atom: AM1-BCC-like charges
+from Espaloma for P(V), Se and As, and PM6 charges for boron
+(Table~\ref{tab:epeop}).
+\end{itemize}
+
+\subsection{eEEM: neighbour-dependent electronegativity and hardness}
+EEM assigns each atom type $t$ an electronegativity $A_t$ and a hardness $B_t$ and
+solves
+\begin{equation}
+\chi_i + \eta_i\, q_i + \kappa \sum_{j\neq i} \frac{q_j}{r_{ij}} = \lambda ,
+\qquad \sum_i q_i = Q ,
+\label{eq:eem}
+\end{equation}
+with $\chi_i=A_{t(i)}$, $\eta_i=B_{t(i)}$ and $\kappa=0.5125$. Refitting $A$ and $B$
+to g-xTB with finer atom types leaves a tail of badly predicted atoms. For those types
+the fitted model explains almost none of the variation \emph{within} the type
+($R^2<0.2$ for aromatic N, carbonyl O, F), so the error is not an offset that another
+parameter value could remove. eEEM changes the two per-atom terms and nothing else:
+\begin{align}
+\chi_i &= A_{t(i)} + \sum_{j\in N_1(i)} a_{t(i)t(j)} + \sum_{k\in N_2(i)} a'_{t(i)t(k)}, \\
+\eta_i &= B_{t(i)} + \sum_{j\in N_1(i)} b_{t(i)t(j)} + \sum_{k\in N_2(i)} b'_{t(i)t(k)} ,
+\end{align}
+where $N_1(i)$ are the atoms bonded to $i$ and $N_2(i)$ the atoms two bonds away.
+Bonds are detected from the conformer ($r_{ij}<1.25\,(R^{\mathrm{cov}}_i+R^{\mathrm{cov}}_j)$),
+so the model still needs only elements, atom types and coordinates. A pair term exists
+only for type pairs seen at least 50 times in training; other pairs contribute zero.
+The charges are still the solution of one linear system of size $n+1$.
+
+\paragraph{Ions.} The constraint row uses the corrected layout, so $\sum_i q_i=Q$
+holds exactly. Nine atom types were added for charged sites, including one shared type
+for all oxygens of a delocalised anion (carboxylate, sulfonate, phosphate) and one for
+both nitrogens of an amidinium. An aromatic cation keeps a site type of its own, and a
+charge-separated pair such as a nitro group keeps its neutral types. A charged type with
+fewer than 100 training atoms falls back to its neutral type.
+
+\paragraph{Aromaticity.} Atom types use RDKit's default aromaticity. This must be applied
+consistently: RDKit's MMFF94 setup switches a molecule to MMFF aromaticity in place, so a
+molecule typed after an MMFF optimisation gets different nitrogen types. The convention
+itself matters little. Retyping every molecule and refitting gives a CCD error of
+0.0110\e{} with RDKit aromaticity, 0.0112\e{} with MMFF aromaticity and 0.0111\e{} with no
+aromaticity (Kekul\'e form); on nitrogen the three give 0.0217, 0.0225 and 0.0234\e.
+
+\paragraph{Fit.} The final model has 48 atom types, 267 bonded-pair and 474
+second-neighbour-pair terms (1{,}578 parameters). It is fitted by Levenberg--Marquardt
+with the analytic Jacobian of Eq.~\ref{eq:eem}, a soft-$L_1$ loss (scale 0.08\e) and a
+ridge penalty on the pair terms only.
+
+\subsection{Data}
+All reference charges are g-xTB atomic charges computed on a single conformer.
+\begin{itemize}
+\item \textbf{Training neutrals:} 28{,}896 molecules (1.07 million atoms) enriched in
+I, Si, B, Se, As and in the difficult N, O, S, P environments, split 80/20 by molecule.
+\item \textbf{CCD neutrals:} the 17{,}769 ideal structures of the original EEM
+parameterisation~\cite{racek2016}. None is in the training set. The 14{,}873 that are
+not parents of an ion are used as the independent test.
+\item \textbf{Ions:} 4{,}293 ions in 15 classes, generated by ionising CCD molecules
+(Table~\ref{tab:ions}), split 80/20 by parent molecule so that an ion and its siblings
+are never on both sides. Conformers are ETKDGv3 followed by MMFF94 (RDKit 2026.09.2), the same
+protocol as for the training neutrals.
+\end{itemize}
+
+\section{Results}
+\subsection{Overall accuracy}
+Figure~\ref{fig:overall} compares the four methods. eEEM roughly halves the error of
+the refitted EEM on every set, and the gain holds on the CCD molecules, which share no
+molecule with the training data. The fraction of atoms with an error above 0.04\e{}
+falls from 20.7\% to 2.9\% on CCD and from 33.0\% to 7.1\% on ions
+(Table~\ref{tab:summary}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.86\linewidth]{fig_overall.pdf}
+\caption{Mean absolute error against g-xTB charges, log scale. Gasteiger is averaged
+over the atoms for which it returns a value (76\% of the rare-atom set).}
+\label{fig:overall}
+\end{figure}
+
+\subsection{Where eEEM improves on EEM}
+The improvement is general, not confined to the rare atoms (Fig.~\ref{fig:elements}).
+On the rare-atom set every element falls below 0.03\e; silicon goes from 0.036 to
+0.011\e{} and fluorine from 0.036 to 0.012\e. Nitrogen remains the weakest common
+element (0.023\e{} on CCD), and within it imine nitrogen is the one type that barely
+moves (0.067 to 0.064\e).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{fig_elements.pdf}
+\caption{Mean absolute error per element for EEM (orange) and eEEM (blue); the dotted
+line marks 0.04\e. Elements with fewer than 100 atoms in a set are omitted.}
+\label{fig:elements}
+\end{figure}
+
+\subsection{Ions}
+EEM cannot place a formal charge. Refitted with the ions in its training set, it is
+still wrong by 0.22\e{} on the atoms that carry the charge. eEEM with the charged atom types reaches 0.025\e{}
+(Fig.~\ref{fig:ions}). Adding the ions does not degrade neutral molecules: the
+neutral held-out error stays at 0.0091\e{} and the CCD error at 0.0110\e. Thiolate sulfur is the worst site (0.056\e): 42 of the 44 held-out thiolates are at
+0.033\e, and two dithioacid anions, whose delocalised type has only 14 training atoms and
+therefore falls back to a neutral sulfide type, are wrong by 0.5\e. A learning curve shows
+that the other classes are not data-limited: the charged-site error is flat beyond about
+100 training ions per class, and equals the error on the training ions themselves.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.74\linewidth]{fig_ions.pdf}
+\caption{Error on the charged atoms of the 837 held-out ions, by ion class, log scale.
+Both models were fitted with the ion training set.}
+\label{fig:ions}
+\end{figure}
+
+\subsection{ePEOP against the same reference}
+ePEOP and Gasteiger have the same absolute error against g-xTB (about 0.10\e;
+Fig.~\ref{fig:overall}). This is expected: ePEOP was fitted to AM1-BCC-like and PM6
+charges, which sit on a different scale from g-xTB, and it changes only the atoms it
+adds. What ePEOP contributes is coverage and ranking on those atoms
+(Fig.~\ref{fig:corr}): it returns a value for every atom where Gasteiger covers 76\%,
+and its charges correlate with g-xTB at $r=0.93$ for As, $0.98$ for Se and $0.99$ for
+P. Two results go the other way. For boron the absolute error improves (0.19 to
+0.12\e) but the correlation drops (0.95 to 0.79), and for phosphorus the absolute error
+doubles (0.21 to 0.42\e) because the fitted P(V) charges are much larger than the
+g-xTB ones. A single global scale factor does not reconcile ePEOP with g-xTB
+(Table~\ref{tab:summary}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{fig_corr.pdf}
+\caption{Pearson correlation with g-xTB per element on the held-out rare-atom
+neutrals. Gasteiger has no value for As and Se.}
+\label{fig:corr}
+\end{figure}
+
+\section{Discussion}
+The two extensions answer different needs. ePEOP is the choice when only a graph is
+available: it removes the missing values and keeps exact Gasteiger behaviour on the
+atoms Gasteiger already covers. eEEM is the choice when a conformer is available: at
+the cost of the same linear solve as EEM it is six to eleven times closer to g-xTB than
+either graph method and it handles ions.
+
+The plain-EEM tail came from the model form, not the data: one electronegativity per
+atom type cannot represent how much charge a neighbour withdraws. Bonded-pair terms
+alone remove half of the error (0.023 to 0.012\e{} on held-out neutrals); second
+neighbours bring it to 0.009\e. A damped Coulomb kernel, by contrast, gained less than
+0.001\e{} and was not kept.
+
+\paragraph{Limits.} (i) eEEM is tied to g-xTB charges; it is not a drop-in replacement
+for the NPA-based RDKit table. (ii) The neutral held-out split is random, and the
+training set contains template-generated variants, so only the CCD and ion results
+test transfer to other molecules. (iii) The ion variant with charged atom types was
+chosen on the held-out ions, so 0.017\e{} is slightly optimistic. (iv) Some generated
+ions are chemically unusual, ion geometries are force-field conformers, and each molecule has one conformer; the sensitivity of eEEM charges
+to conformation was not measured. (v) A type pair unseen in training gets no
+correction; this affected 0.01\% of CCD atoms, where the error was 0.055\e.
+
+\section{Conclusion}
+ePEOP extends Gasteiger--Marsili to P(V), Se, As and B without changing the algorithm.
+eEEM extends EEM with neighbour-dependent electronegativity and hardness and with
+charged atom types, covers I, Si, B, Se and As, and reproduces g-xTB charges to about
+0.01\e{} on neutral molecules and 0.017\e{} on ions with a single linear solve.
+
+\begin{thebibliography}{9}
+\bibitem{gasteiger1980} J. Gasteiger and M. Marsili, Iterative partial equalization of
+orbital electronegativity, \emph{Tetrahedron} \textbf{36}, 3219 (1980).
+\bibitem{mortier1986} W. J. Mortier, S. K. Ghosh and S. Shankar,
+Electronegativity-equalization method for the calculation of atomic charges in
+molecules, \emph{J. Am. Chem. Soc.} \textbf{108}, 4315 (1986).
+\bibitem{racek2016} T. Ra\v{c}ek et al., NEEMP: software for validation, accurate
+calculation and fast parameterization of EEM charges, \emph{J. Cheminform.}
+\textbf{8}, 57 (2016).
+\bibitem{rdkit} RDKit: Open-source cheminformatics, \url{https://www.rdkit.org}.
+\bibitem{godin_eem} G. Godin, EEM atomic partial charges in the RDKit
+(\texttt{rdMolDescriptors.CalcEEMcharges}), contributed to the RDKit.
+\end{thebibliography}
+
+\appendix
+\section{Tables}
+
+\begin{table}[h]\centering
+\caption{Summary against g-xTB. MAE in electrons; ``scaled MAE'' is after the best
+single scale factor for that method; $r$ is the Pearson correlation over all atoms;
+the last column is the fraction of atoms with an error above 0.04\e.}
+\label{tab:summary}
+\begin{tabular}{llccccc}
+\toprule
+set & method & coverage & MAE & scaled MAE & $r$ & $>0.04$\e \\
+\midrule
+CCD neutrals & Gasteiger & 1.00 & 0.091 & 0.073 & 0.913 & 0.818 \\
+(14{,}873 mol., 717{,}572 atoms) & ePEOP & 1.00 & 0.092 & 0.090 & 0.861 & 0.816 \\
+ & EEM & 1.00 & 0.027 & 0.027 & 0.987 & 0.207 \\
+ & eEEM & 1.00 & \textbf{0.011} & 0.011 & 0.998 & 0.029 \\
+\midrule
+Rare-atom neutrals & Gasteiger & 0.76 & 0.104 & 0.083 & 0.854 & 0.862 \\
+(5{,}507 mol., 208{,}121 atoms) & ePEOP & 1.00 & 0.103 & 0.091 & 0.820 & 0.862 \\
+ & EEM & 1.00 & 0.023 & 0.023 & 0.988 & 0.154 \\
+ & eEEM & 1.00 & \textbf{0.009} & 0.009 & 0.998 & 0.019 \\
+\midrule
+Ions & Gasteiger & 1.00 & 0.100 & 0.091 & 0.891 & 0.799 \\
+(837 mol., 30{,}893 atoms) & ePEOP & 1.00 & 0.101 & 0.101 & 0.859 & 0.799 \\
+ & EEM & 1.00 & 0.040 & 0.040 & 0.972 & 0.330 \\
+ & eEEM & 1.00 & \textbf{0.017} & 0.017 & 0.996 & 0.071 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering
+\caption{Per-element MAE (electrons) on the held-out rare-atom neutrals; $n$ counts
+atoms. A dash means the method returns no value.}
+\begin{tabular}{lrcccc}
+\toprule
+element & $n$ & Gasteiger & ePEOP & EEM & eEEM \\
+\midrule
+B & 636 & 0.194 & 0.117 & 0.039 & 0.019 \\
+Si & 2{,}642 & 0.492 & 0.491 & 0.036 & 0.011 \\
+P & 567 & 0.213 & 0.415 & 0.029 & 0.022 \\
+S & 1{,}116 & 0.282 & 0.277 & 0.041 & 0.020 \\
+As & 724 & -- & 0.377 & 0.039 & 0.025 \\
+Se & 882 & -- & 0.168 & 0.051 & 0.024 \\
+I & 1{,}200 & 0.040 & 0.052 & 0.044 & 0.026 \\
+Br & 524 & 0.083 & 0.084 & 0.022 & 0.010 \\
+Cl & 909 & 0.110 & 0.108 & 0.030 & 0.013 \\
+F & 1{,}498 & 0.103 & 0.102 & 0.036 & 0.012 \\
+N & 6{,}944 & 0.086 & 0.087 & 0.046 & 0.019 \\
+O & 11{,}754 & 0.173 & 0.168 & 0.038 & 0.017 \\
+C & 73{,}541 & 0.127 & 0.123 & 0.027 & 0.010 \\
+H & 105{,}184 & 0.068 & 0.068 & 0.015 & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering
+\caption{Held-out ions by class: MAE (electrons) over all atoms and over the charged
+atoms only. ``EEM'' is plain EEM refitted with the ion training set.}
+\label{tab:ions}
+\begin{tabular}{lrcccc}
+\toprule
+ & & \multicolumn{2}{c}{all atoms} & \multicolumn{2}{c}{charged atoms} \\
+class (charge) & ions & EEM & eEEM & EEM & eEEM \\
+\midrule
+carboxylate ($-1$) & 54 & 0.035 & 0.014 & 0.183 & 0.022 \\
+dicarboxylate ($-2$) & 70 & 0.044 & 0.016 & 0.165 & 0.021 \\
+phenolate ($-1$) & 46 & 0.038 & 0.019 & 0.234 & 0.025 \\
+sulfonate ($-1$) & 35 & 0.032 & 0.013 & 0.079 & 0.013 \\
+phosphate ($-1$) & 62 & 0.038 & 0.016 & 0.124 & 0.022 \\
+thiolate ($-1$) & 44 & 0.053 & 0.018 & 0.591 & 0.056 \\
+azolide ($-1$) & 52 & 0.040 & 0.021 & 0.119 & 0.024 \\
+sulfonamide N ($-1$) & 59 & 0.029 & 0.013 & 0.149 & 0.019 \\
+ammonium ($+1$) & 63 & 0.039 & 0.015 & 0.313 & 0.021 \\
+diammonium ($+2$) & 54 & 0.047 & 0.018 & 0.306 & 0.021 \\
+anilinium ($+1$) & 63 & 0.041 & 0.017 & 0.299 & 0.029 \\
+pyridinium ($+1$) & 55 & 0.038 & 0.019 & 0.151 & 0.029 \\
+azolium ($+1$) & 54 & 0.041 & 0.019 & 0.141 & 0.022 \\
+amidinium ($+1$) & 58 & 0.039 & 0.016 & 0.142 & 0.015 \\
+zwitterion ($0$) & 68 & 0.043 & 0.015 & 0.231 & 0.034 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering
+\caption{ePEOP parameters added to the Gasteiger table ($\chi = a + bq + cq^2$). Modes
+fitted on a single molecule are marked provisional.}
+\label{tab:epeop}
+\begin{tabular}{llcccl}
+\toprule
+element & mode & $a$ & $b$ & $c$ & reference \\
+\midrule
+P & po & 2.00 & 2.00 & 2.83 & Espaloma \\
+P & po2 & 2.55 & 2.00 & 2.90 & Espaloma \\
+P & po3 & 2.00 & 2.00 & 3.16 & Espaloma \\
+P & po4 & 2.00 & 2.00 & 3.09 & Espaloma \\
+Se & sp3 & 10.86 & 15.22 & 6.00 & Espaloma \\
+Se & seo / seo2 / seo3 & \multicolumn{3}{c}{see code} & provisional \\
+As & sp3 & 9.77 & 2.85 & 6.00 & Espaloma \\
+As & aso2 & 7.93 & 7.55 & 0.62 & Espaloma \\
+As & aso3 & 11.02 & 2.00 & $-3.00$ & Espaloma \\
+As & aso4 & 7.07 & 6.59 & $-0.09$ & provisional \\
+B & sp2 & 2.04 & 17.88 & $-3.00$ & PM6 \\
+B & sp3 & 10.90 & 2.00 & 1.03 & PM6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

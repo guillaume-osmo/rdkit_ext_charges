@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rdkit_ext_charges"
+version = "0.1.0"
+description = "ePEOP and eEEM: extended Gasteiger and EEM partial charges for RDKit molecules"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Guillaume Godin" }]
+dependencies = ["numpy", "rdkit"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["rdkit_ext_charges"]
+
+[tool.setuptools.package-data]
+rdkit_ext_charges = ["data/*.json"]

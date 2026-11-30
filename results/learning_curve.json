@@ -1,0 +1,164 @@
+[
+ {
+  "cls": "pyridinium",
+  "frac": 0.0,
+  "seed": 1,
+  "n_train_ions": 0,
+  "train_site": NaN,
+  "valid_site": 0.04756395022943936,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "pyridinium",
+  "frac": 0.25,
+  "seed": 1,
+  "n_train_ions": 61,
+  "train_site": 0.04189558543184931,
+  "valid_site": 0.05189860160049659,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "pyridinium",
+  "frac": 0.25,
+  "seed": 2,
+  "n_train_ions": 61,
+  "train_site": 0.03974134206213493,
+  "valid_site": 0.0503544470725452,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "pyridinium",
+  "frac": 0.5,
+  "seed": 1,
+  "n_train_ions": 122,
+  "train_site": 0.03881096530139917,
+  "valid_site": 0.0522202303660354,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "pyridinium",
+  "frac": 0.5,
+  "seed": 2,
+  "n_train_ions": 122,
+  "train_site": 0.04274726807806588,
+  "valid_site": 0.051833022327227134,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "pyridinium",
+  "frac": 1.0,
+  "seed": 1,
+  "n_train_ions": 245,
+  "train_site": 0.04169789624819787,
+  "valid_site": 0.0508365321379406,
+  "n_valid_sites": 55
+ },
+ {
+  "cls": "thiolate",
+  "frac": 0.0,
+  "seed": 1,
+  "n_train_ions": 0,
+  "train_site": NaN,
+  "valid_site": 0.6923742893765117,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "thiolate",
+  "frac": 0.25,
+  "seed": 1,
+  "n_train_ions": 45,
+  "train_site": 0.05357265877139439,
+  "valid_site": 0.07332403701847387,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "thiolate",
+  "frac": 0.25,
+  "seed": 2,
+  "n_train_ions": 45,
+  "train_site": 0.06356896344768662,
+  "valid_site": 0.06747669687630864,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "thiolate",
+  "frac": 0.5,
+  "seed": 1,
+  "n_train_ions": 90,
+  "train_site": 0.0526266235632947,
+  "valid_site": 0.0594454091934671,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "thiolate",
+  "frac": 0.5,
+  "seed": 2,
+  "n_train_ions": 90,
+  "train_site": 0.0517636459720252,
+  "valid_site": 0.05669065557936226,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "thiolate",
+  "frac": 1.0,
+  "seed": 1,
+  "n_train_ions": 181,
+  "train_site": 0.05644330004164869,
+  "valid_site": 0.05532381925173475,
+  "n_valid_sites": 44
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 0.0,
+  "seed": 1,
+  "n_train_ions": 0,
+  "train_site": NaN,
+  "valid_site": 0.025622942327533357,
+  "n_valid_sites": 54
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 0.25,
+  "seed": 1,
+  "n_train_ions": 62,
+  "train_site": 0.02778658643427877,
+  "valid_site": 0.024678277681871846,
+  "n_valid_sites": 54
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 0.25,
+  "seed": 2,
+  "n_train_ions": 62,
+  "train_site": 0.027619496647330252,
+  "valid_site": 0.024414062017041462,
+  "n_valid_sites": 54
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 0.5,
+  "seed": 1,
+  "n_train_ions": 123,
+  "train_site": 0.024871591548039612,
+  "valid_site": 0.023607364942010996,
+  "n_valid_sites": 54
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 0.5,
+  "seed": 2,
+  "n_train_ions": 123,
+  "train_site": 0.02663278321988573,
+  "valid_site": 0.023653573314484002,
+  "n_valid_sites": 54
+ },
+ {
+  "cls": "carboxylate",
+  "frac": 1.0,
+  "seed": 1,
+  "n_train_ions": 246,
+  "train_site": 0.024138017265033493,
+  "valid_site": 0.022202792704840484,
+  "n_valid_sites": 54
+ }
+]
