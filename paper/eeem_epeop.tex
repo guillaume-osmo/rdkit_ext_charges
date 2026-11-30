@@ -165,7 +165,8 @@ two references on the same molecules.
 \end{itemize}
 The whole study ran on Apple-silicon Macs. The AM1-BCC and PM6 reference charges come
 from mlxmolkit~\cite{mlxmolkit}, which runs semiempirical SCF natively on the Mac GPU
-through MLX; the g-xTB charges come from the g-xTB binary for macOS; and both fits run on
+through MLX; the g-xTB charges come from the g-xTB binary for macOS (mlxmolkit also provides a
+g-xTB implementation that can be used instead); and both fits run on
 a laptop. No cluster or external charge service is needed to reproduce or extend the
 parameter sets.
 
