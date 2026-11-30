@@ -113,7 +113,8 @@ charges for boron (Table~\ref{tab:epeop}).
 
 ePEOP-BCC goes further on the same algorithm: every atom gets one of 60 types modelled
 on the AM1-BCC atom types, and all $(a,b,c)$ are fitted jointly to AM1-BCC
-charges~\cite{am1bcc} of 950 drug-like molecules (52{,}571 atoms). AM1-BCC has no
+charges~\cite{am1bcc} of 950 drug-like molecules (52{,}571 atoms), computed with
+mlxmolkit~\cite{mlxmolkit}. AM1-BCC has no
 parameters for Se, As or B, so those atoms cannot be refitted to it.
 
 \section{Fitting with analytic gradients}
@@ -162,6 +163,11 @@ siblings are never on both sides. Conformers are ETKDGv3 followed by MMFF94 (RDK
 independently of the eEEM data. We computed g-xTB charges for all of them, which gives
 two references on the same molecules.
 \end{itemize}
+The whole study ran on Apple-silicon Macs. The AM1-BCC and PM6 reference charges come
+from mlxmolkit~\cite{mlxmolkit}, which runs semiempirical SCF natively on the Mac GPU
+through MLX; the g-xTB charges come from the g-xTB binary for macOS; and both fits run on
+a laptop. No cluster or external charge service is needed to reproduce or extend the
+parameter sets.
 
 \section{Results}
 \subsection{Overall accuracy}
@@ -308,7 +314,7 @@ each molecule has one conformer; the sensitivity of eEEM charges to conformation
 not measured. (v) A type pair unseen in training gets no correction; this affected
 0.01\% of CCD atoms, where the error was 0.055\e. (vi) Imine nitrogen (0.064\e{} on CCD)
 and phosphorus in drug-like phosphates (0.070\e{} on the AM1-BCC set) remain weak.
-(vii) The AM1-BCC charges come from one implementation and were computed on conformers
+(vii) The AM1-BCC charges come from one implementation (mlxmolkit) and were computed on conformers
 built with a different RDKit version from the g-xTB ones.
 
 \section{Conclusion}
@@ -330,6 +336,9 @@ calculation and fast parameterization of EEM charges, \emph{J. Cheminform.}
 \bibitem{rdkit} RDKit: Open-source cheminformatics, \url{https://www.rdkit.org}.
 \bibitem{godin_eem} G. Godin, EEM atomic partial charges in the RDKit
 (\texttt{rdMolDescriptors.CalcEEMcharges}), contributed to the RDKit.
+\bibitem{mlxmolkit} G. Godin, mlxmolkit: molecular modelling on Apple silicon with MLX
+(conformers, force fields, semiempirical and tight-binding methods),
+\url{https://github.com/guillaume-osmo/mlxmolkit}.
 \bibitem{am1bcc} A. Jakalian, D. B. Jack and C. I. Bayly, Fast, efficient generation of
 high-quality atomic charges. AM1-BCC model: II. Parameterization and validation,
 \emph{J. Comput. Chem.} \textbf{23}, 1623 (2002).
